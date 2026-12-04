@@ -223,8 +223,9 @@ namespace ShareX.Tools
 
                     if (Options.MaxThumbnailWidth > 0 && bmp.Width > Options.MaxThumbnailWidth)
                     {
-                        int maxThumbnailHeight = (int)((float)Options.MaxThumbnailWidth / bmp.Width * bmp.Height);
-                        bmp = SkiaImageHelpers.ResizeImage(bmp, Options.MaxThumbnailWidth, maxThumbnailHeight);
+                        int maxThumbnailHeight = Math.Max(1, (int)((long)bmp.Height * Options.MaxThumbnailWidth / bmp.Width));
+                        bmp = SkiaImageHelpers.ResizeImage(bmp, Options.MaxThumbnailWidth, maxThumbnailHeight,
+                            new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
                     }
 
                     images.Add(bmp);

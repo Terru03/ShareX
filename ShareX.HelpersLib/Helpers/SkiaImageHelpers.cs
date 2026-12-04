@@ -69,6 +69,14 @@ public static partial class SkiaImageHelpers
 
     public static SKBitmap ResizeImage(SKBitmap source, int width, int height,
         ImageSamplingMode interpolationMode = ImageSamplingMode.HighQualityBicubic)
+        => ResizeImage(source, width, height, interpolationMode switch
+        {
+            ImageSamplingMode.NearestNeighbor => new SKSamplingOptions(SKFilterMode.Nearest),
+            ImageSamplingMode.Bilinear or ImageSamplingMode.HighQualityBilinear => new SKSamplingOptions(SKFilterMode.Linear),
+            _ => HighQualitySampling
+        });
+
+    public static SKBitmap ResizeImage(SKBitmap source, int width, int height, SKSamplingOptions sampling)
     {
         if (width < 1 || height < 1 || source.Width == width && source.Height == height) return source;
         SKBitmap result = CreateBitmap(width, height);
@@ -76,12 +84,6 @@ public static partial class SkiaImageHelpers
         using (SKCanvas canvas = new(result))
         using (SKImage image = SKImage.FromBitmap(source))
         {
-            SKSamplingOptions sampling = interpolationMode switch
-            {
-                ImageSamplingMode.NearestNeighbor => new(SKFilterMode.Nearest),
-                ImageSamplingMode.Bilinear or ImageSamplingMode.HighQualityBilinear => new(SKFilterMode.Linear),
-                _ => HighQualitySampling
-            };
             canvas.DrawImage(image, new SKRect(0, 0, width, height), sampling);
         }
         return result;
