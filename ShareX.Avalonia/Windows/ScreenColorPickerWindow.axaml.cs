@@ -40,6 +40,8 @@ namespace ShareX.AvaloniaUI.Windows
     {
         private const double PreviewOffset = 18;
         private const int MagnifierPixelCount = 15;
+        private const uint SwpNoZOrder = 0x0004;
+        private const uint SwpNoActivate = 0x0010;
         private const uint BiRgb = 0;
         private const uint DibRgbColors = 0;
         private const uint SrcCopy = 0x00CC0020;
@@ -97,7 +99,7 @@ namespace ShareX.AvaloniaUI.Windows
 
         public Task<ScreenColorPickerResult?> PickAsync(Window? owner = null)
         {
-            ConfigureOverlayBounds();
+            PixelRect desktopBounds = ConfigureOverlayBounds();
 
             if (owner != null)
             {
@@ -108,6 +110,7 @@ namespace ShareX.AvaloniaUI.Windows
                 Show();
             }
 
+            PositionOverlay(desktopBounds);
             return _completionSource.Task;
         }
 
@@ -200,25 +203,44 @@ namespace ShareX.AvaloniaUI.Windows
             }
         }
 
-        private void ConfigureOverlayBounds()
+        private PixelRect ConfigureOverlayBounds()
         {
             var screens = Screens.All;
             if (screens.Count == 0)
             {
-                return;
+                return default;
             }
 
             int left = screens.Min(screen => screen.Bounds.X);
             int top = screens.Min(screen => screen.Bounds.Y);
             int right = screens.Max(screen => screen.Bounds.X + screen.Bounds.Width);
             int bottom = screens.Max(screen => screen.Bounds.Y + screen.Bounds.Height);
-            var topLeft = new PixelPoint(left, top);
-            double scaling = Screens.ScreenFromPoint(topLeft)?.Scaling ?? screens[0].Scaling;
+            PixelRect bounds = new(left, top, right - left, bottom - top);
+            // Windows takes the spanning window's DPI from the monitor it overlaps most.
+            Screen anchor = Screens.ScreenFromBounds(bounds) ?? screens[0];
 
-            Position = topLeft;
-            Width = (right - left) / scaling;
-            Height = (bottom - top) / scaling;
-            Cursor = CursorAssetLoader.GetCrosshairCursor(scaling);
+            Position = anchor.Bounds.Position;
+            Width = bounds.Width / anchor.Scaling;
+            Height = bounds.Height / anchor.Scaling;
+            Cursor = CursorAssetLoader.GetCrosshairCursor(anchor.Scaling);
+            return bounds;
+        }
+
+        private void PositionOverlay(PixelRect bounds)
+        {
+            if (bounds.Width <= 0 || bounds.Height <= 0)
+            {
+                return;
+            }
+
+            // Set the final bounds in screen pixels once the window is shown.
+            if (OperatingSystem.IsWindows() && TryGetPlatformHandle()?.Handle is nint handle && handle != nint.Zero &&
+                SetWindowPos(handle, nint.Zero, bounds.X, bounds.Y, bounds.Width, bounds.Height, SwpNoZOrder | SwpNoActivate))
+            {
+                return;
+            }
+
+            Position = bounds.Position;
         }
 
         private void UpdatePicker(PixelPoint screenPoint, Point clientPoint)
@@ -460,6 +482,10 @@ namespace ShareX.AvaloniaUI.Windows
         [DllImport("user32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool GetCursorPos(out NativePoint point);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool SetWindowPos(nint windowHandle, nint insertAfter, int x, int y, int width, int height, uint flags);
 
         [DllImport("user32.dll")]
         private static extern nint GetDC(nint windowHandle);
