@@ -54,6 +54,10 @@ Name: "EnableBrowserExtensionSupport"; Description: "Enable browser extension su
 Name: "DisablePrintScreenKeyForSnippingTool"; Description: "Disable Print Screen key for Snipping Tool"; GroupDescription: "Other tasks:"; Check: not IsUpdating
 
 [InstallDelete]
+; ShareX 21 bundled ExifTool here. Remove it when replacing an existing install.
+Type: files; Name: "{app}\exiftool.exe"; Check: HasExistingShareX
+Type: filesandordirs; Name: "{app}\exiftool_files"; Check: HasExistingShareX
+
 ; ShareX 18 installed languages next to the executable. .NET loads those before the Languages folder, so remove them.
 Type: files; Name: "{app}\ar-YE\*.resources.dll"
 Type: files; Name: "{app}\de\*.resources.dll"
@@ -212,6 +216,11 @@ end;
 function IsUpdating(): Boolean;
 begin
   Result := CmdLineParamExists('/UPDATE');
+end;
+
+function HasExistingShareX(): Boolean;
+begin
+  Result := FileExists(ExpandConstant('{app}\{#MyAppFileName}'));
 end;
 
 function IsNoRun(): Boolean;
