@@ -177,6 +177,15 @@ internal static class Geometry
         return (OrderBox(result), Math.Min(halfWidth, halfHeight) * 2);
     }
 
+    public static (float Width, float Height) GetTextBoxSize(SKPoint[] box)
+    {
+        float width = Math.Max(SKPoint.Distance(box[0], box[1]), SKPoint.Distance(box[3], box[2]));
+        float height = Math.Max(SKPoint.Distance(box[0], box[3]), SKPoint.Distance(box[1], box[2]));
+        return (Math.Max(width, 1), Math.Max(height, 1));
+    }
+
+    public static bool IsVerticalText(float width, float height) => height / width >= 1.5f;
+
     public static SKRect GetBounds(SKPoint[] points)
     {
         float left = float.MaxValue, top = float.MaxValue, right = float.MinValue, bottom = float.MinValue;

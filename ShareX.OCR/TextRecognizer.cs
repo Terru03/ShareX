@@ -36,8 +36,6 @@ internal sealed class TextRecognizer : IDisposable
 {
     private const int BatchSize = 6;
     private const int MaxInputWidth = 3200;
-    // Lines this much taller than wide are vertical text and are turned to read left to right.
-    private const float VerticalTextRatio = 1.5f;
     private static readonly float[] Mean = [0.5f, 0.5f, 0.5f];
     private static readonly float[] Std = [0.5f, 0.5f, 0.5f];
 
@@ -147,12 +145,9 @@ internal sealed class TextRecognizer : IDisposable
     // Where to sample a box from: its origin corner and the edges that become the line's x and y axes.
     private static LineImage GetLineImage(SKPoint[] box)
     {
-        float width = Math.Max(SKPoint.Distance(box[0], box[1]), SKPoint.Distance(box[3], box[2]));
-        float height = Math.Max(SKPoint.Distance(box[0], box[3]), SKPoint.Distance(box[1], box[2]));
-        width = Math.Max(width, 1);
-        height = Math.Max(height, 1);
+        (float width, float height) = Geometry.GetTextBoxSize(box);
 
-        if (height / width >= VerticalTextRatio)
+        if (Geometry.IsVerticalText(width, height))
         {
             // Turned a quarter counter-clockwise: the top-right corner becomes the origin and the right edge the x axis.
             return new LineImage(box[1], box[2] - box[1], box[0] - box[1], height / width);

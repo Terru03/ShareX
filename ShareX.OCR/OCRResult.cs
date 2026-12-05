@@ -92,14 +92,65 @@ public sealed class OCRResult
 
     public override string ToString() => GetText();
 
-    // Joins regions that sit side by side into lines, read top to bottom and left to right.
     private static List<OCRTextLine> GroupLines(IReadOnlyList<OCRTextRegion> regions)
     {
-        List<List<OCRTextRegion>> groups = [];
-
-        foreach (OCRTextRegion region in regions.OrderBy(region => region.Bounds.MidY))
+        List<OCRTextRegion> horizontal = [];
+        List<OCRTextRegion> vertical = [];
+        foreach (OCRTextRegion region in regions)
         {
-            List<OCRTextRegion>? group = groups.LastOrDefault();
+            (IsVerticalColumn(region) ? vertical : horizontal).Add(region);
+        }
+
+        List<OCRTextLine> lines = ReadLines(horizontal, vertical: false);
+        if (vertical.Count == 0)
+        {
+            return lines;
+        }
+
+        List<OCRTextLine> columns = ReadLines(vertical, vertical: true);
+        float columnTop = columns.Min(line => line.Bounds.Top);
+        int insertionIndex = lines.FindIndex(line => line.Bounds.Top >= columnTop);
+        if (insertionIndex < 0)
+        {
+            insertionIndex = lines.Count;
+        }
+
+        if (insertionIndex > 0)
+        {
+            columns[0] = columns[0] with { StartsParagraph = true };
+        }
+
+        if (insertionIndex < lines.Count)
+        {
+            lines[insertionIndex] = lines[insertionIndex] with { StartsParagraph = true };
+        }
+
+        lines.InsertRange(insertionIndex, columns);
+        return lines;
+    }
+
+    private static bool IsVerticalColumn(OCRTextRegion region)
+    {
+        if (region.Points.Length != 4 || region.Text.Length < 2)
+        {
+            return false;
+        }
+
+        (float width, float height) = Geometry.GetTextBoxSize(region.Points);
+        return Geometry.IsVerticalText(width, height) &&
+            region.Text.Any(character => character is >= '\u3040' and <= '\u30ff' or >= '\u3400' and <= '\u9fff');
+    }
+
+    private static List<OCRTextLine> ReadLines(IEnumerable<OCRTextRegion> regions, bool vertical)
+    {
+        // Rotate bounds so the line and paragraph rules also work on columns.
+        IEnumerable<LayoutRegion> layout = regions.Select(region => new LayoutRegion(region.Text,
+            vertical ? new SKRect(region.Bounds.Top, -region.Bounds.Right, region.Bounds.Bottom, -region.Bounds.Left) : region.Bounds));
+        List<List<LayoutRegion>> groups = [];
+
+        foreach (LayoutRegion region in layout.OrderBy(region => region.Bounds.MidY))
+        {
+            List<LayoutRegion>? group = groups.LastOrDefault();
 
             if (group != null && IsSameLine(group, region))
             {
@@ -111,17 +162,29 @@ public sealed class OCRResult
             }
         }
 
-        List<OCRTextLine> lines = [.. groups.Select(CreateLine)];
-        return MarkParagraphs(lines);
+        string separator = vertical ? string.Empty : " ";
+        List<OCRTextLine> lines = MarkParagraphs([.. groups.Select(group => CreateLine(group, separator))]);
+        if (vertical)
+        {
+            for (int i = 0; i < lines.Count; i++)
+            {
+                SKRect bounds = lines[i].Bounds;
+                lines[i] = lines[i] with { Bounds = new SKRect(-bounds.Bottom, bounds.Left, -bounds.Top, bounds.Right) };
+            }
+        }
+
+        return lines;
     }
 
-    private static OCRTextLine CreateLine(List<OCRTextRegion> group)
+    private readonly record struct LayoutRegion(string Text, SKRect Bounds);
+
+    private static OCRTextLine CreateLine(List<LayoutRegion> group, string separator)
     {
-        List<OCRTextRegion> ordered = [.. group.OrderBy(region => region.Bounds.Left)];
-        string text = string.Join(" ", ordered.Select(region => region.Text));
+        List<LayoutRegion> ordered = [.. group.OrderBy(region => region.Bounds.Left)];
+        string text = string.Join(separator, ordered.Select(region => region.Text));
 
         SKRect bounds = ordered[0].Bounds;
-        foreach (OCRTextRegion region in ordered)
+        foreach (LayoutRegion region in ordered)
         {
             bounds.Union(region.Bounds);
         }
@@ -131,7 +194,7 @@ public sealed class OCRResult
         return new OCRTextLine(text, bounds, height, false);
     }
 
-    private static bool IsSameLine(List<OCRTextRegion> line, OCRTextRegion region)
+    private static bool IsSameLine(List<LayoutRegion> line, LayoutRegion region)
     {
         float top = line.Min(item => item.Bounds.Top);
         float bottom = line.Max(item => item.Bounds.Bottom);
