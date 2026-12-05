@@ -534,6 +534,7 @@ internal sealed class TaskSettingsPageBuilder
                 Check(Strings.TaskSettingsWindow_RestrictCaptureAndCursorToTheActiveMonitor, () => options.ActiveMonitorMode, value => options.ActiveMonitorMode = value),
                 Row(Strings.TaskSettingsWindow_BackgroundDimStrengthPercent, Number(() => options.BackgroundDimStrength, value => options.BackgroundDimStrength = (int)value, 0, 100)),
                 Check(Strings.TaskSettingsWindow_DimHoveredWindowsAndControls, () => options.DimAllExceptSelection, value => options.DimAllExceptSelection = value),
+                Check(Strings.TaskSettingsWindow_AnimateSelectionBorder, () => options.AnimateSelectionBorder, value => options.AnimateSelectionBorder = value),
                 Check(Strings.TaskSettingsWindow_CompactRegionCaptureToolbar, () => options.CompactToolbar, value => options.CompactToolbar = value),
                 Check(Strings.TaskSettingsWindow_UseCustomToolbarButtonSize, customToolbarButtonSize),
                 Row(Strings.TaskSettingsWindow_ToolbarButtonSizePixels, toolbarButtonSize),

@@ -28,6 +28,8 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using ShareX.AvaloniaUI.Theming;
 using System;
 using System.Collections.Generic;
@@ -37,7 +39,7 @@ namespace ShareX.ScreenCaptureLib.Presentation.RegionCapture;
 
 /// <summary>
 /// Event-driven region chrome. The frozen screenshot and annotations are rendered by the
-/// shared editor workspace; this control only redraws when hover or selection state changes.
+/// shared editor workspace.
 /// </summary>
 public sealed class RegionSelectionOverlay : Control
 {
@@ -47,6 +49,10 @@ public sealed class RegionSelectionOverlay : Control
     // The dashes and the crosshair shadow use the halo color of the accent, so a dark accent gets white
     // dashes and stays visible over dark screen content. The defaults match the default DodgerBlue accent.
     private IPen _antDashPen = CreateAntDashPen(Colors.Black);
+    private readonly DashStyle _selectionDashStyle = new([5, 5], 0);
+    private IPen _selectionDashPen;
+    private DispatcherTimer? _selectionBorderTimer;
+    private bool _animateSelectionBorder;
     private IBrush _haloBrush = Brushes.Black;
     private CaptureRegion _selection;
     private Rect _hoverRectangle;
@@ -66,10 +72,29 @@ public sealed class RegionSelectionOverlay : Control
         AffectsRender<RegionSelectionOverlay>(AccentBrushProperty);
     }
 
+    public RegionSelectionOverlay()
+    {
+        _selectionDashPen = CreateAntDashPen(Colors.Black, _selectionDashStyle);
+    }
+
     public IBrush AccentBrush
     {
         get => GetValue(AccentBrushProperty);
         set => SetValue(AccentBrushProperty, value);
+    }
+
+    public bool AnimateSelectionBorder
+    {
+        get => _animateSelectionBorder;
+        set
+        {
+            if (_animateSelectionBorder != value)
+            {
+                _animateSelectionBorder = value;
+                UpdateSelectionBorderTimer();
+                InvalidateVisual();
+            }
+        }
     }
 
     /// <summary>The region being drawn or edited. Its bounds are <see cref="SelectionRectangle"/>.</summary>
@@ -80,6 +105,7 @@ public sealed class RegionSelectionOverlay : Control
         {
             // Always redraw: a freehand region being drawn keeps the same point list while it grows.
             _selection = value;
+            UpdateSelectionBorderTimer();
             InvalidateVisual();
         }
     }
@@ -94,6 +120,7 @@ public sealed class RegionSelectionOverlay : Control
             if (_hoverRectangle != value)
             {
                 _hoverRectangle = value;
+                UpdateSelectionBorderTimer();
                 InvalidateVisual();
             }
         }
@@ -123,6 +150,7 @@ public sealed class RegionSelectionOverlay : Control
         set
         {
             _regions = value ?? [];
+            UpdateSelectionBorderTimer();
             InvalidateVisual();
         }
     }
@@ -243,13 +271,59 @@ public sealed class RegionSelectionOverlay : Control
         {
             Color halo = AccentPalette.GetHaloColor(AccentBrush);
             _antDashPen = CreateAntDashPen(halo);
+            _selectionDashPen = CreateAntDashPen(halo, _selectionDashStyle);
             _haloBrush = new SolidColorBrush(halo);
+        }
+        else if (change.Property == IsVisibleProperty)
+        {
+            UpdateSelectionBorderTimer();
         }
     }
 
-    private static IPen CreateAntDashPen(Color color)
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        return new Pen(new SolidColorBrush(Color.FromArgb(230, color.R, color.G, color.B)), 1, new DashStyle([5, 5], 0));
+        base.OnAttachedToVisualTree(e);
+        UpdateSelectionBorderTimer();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        StopSelectionBorderTimer();
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    private void UpdateSelectionBorderTimer()
+    {
+        if (!AnimateSelectionBorder || !IsVisible || !this.IsAttachedToVisualTree() ||
+            (!IsValid(ActiveRectangle) && Regions.Count == 0))
+        {
+            StopSelectionBorderTimer();
+            return;
+        }
+
+        if (_selectionBorderTimer == null)
+        {
+            _selectionBorderTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
+            _selectionBorderTimer.Tick += (_, _) =>
+            {
+                _selectionDashStyle.Offset = (_selectionDashStyle.Offset + 1) % 10;
+                InvalidateVisual();
+            };
+            _selectionBorderTimer.Start();
+        }
+    }
+
+    private void StopSelectionBorderTimer()
+    {
+        _selectionBorderTimer?.Stop();
+        _selectionBorderTimer = null;
+        _selectionDashStyle.Offset = 0;
+    }
+
+    private static IPen CreateAntDashPen(Color color, IDashStyle? dashStyle = null)
+    {
+        return new Pen(new SolidColorBrush(Color.FromArgb(230, color.R, color.G, color.B)), 1,
+            dashStyle ?? new DashStyle([5, 5], 0));
     }
 
     public Rect ActiveRectangle => IsValid(SelectionRectangle) ? SelectionRectangle : HoverRectangle;
@@ -376,13 +450,19 @@ public sealed class RegionSelectionOverlay : Control
         else if (geometry != null)
         {
             context.DrawGeometry(null, new Pen(AccentBrush, 1), geometry);
-            context.DrawGeometry(null, _antDashPen, geometry);
+            context.DrawGeometry(null, AnimateSelectionBorder ? _selectionDashPen : _antDashPen, geometry);
         }
     }
 
     private void DrawAntRectangle(DrawingContext context, Rect rectangle)
     {
         context.DrawRectangle(null, new Pen(AccentBrush, 1), rectangle);
+        if (AnimateSelectionBorder)
+        {
+            context.DrawRectangle(null, _selectionDashPen, rectangle);
+            return;
+        }
+
         context.DrawLine(_antDashPen, rectangle.TopLeft, rectangle.TopRight);
         context.DrawLine(_antDashPen, rectangle.TopLeft, rectangle.BottomLeft);
         context.DrawLine(_antDashPen, rectangle.TopRight, rectangle.BottomRight);

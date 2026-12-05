@@ -3145,6 +3145,11 @@ namespace ShareX.Localization {
                 return ResourceManager.GetString("TaskSettingsWindow_DimHoveredWindowsAndControls", resourceCulture);
             }
         }
+        public static string TaskSettingsWindow_AnimateSelectionBorder {
+            get {
+                return ResourceManager.GetString("TaskSettingsWindow_AnimateSelectionBorder", resourceCulture);
+            }
+        }
         public static string TaskSettingsWindow_RightClick {
             get {
                 return ResourceManager.GetString("TaskSettingsWindow_RightClick", resourceCulture);

@@ -50,6 +50,7 @@ namespace ShareX.ScreenCaptureLib
         public bool ActiveMonitorMode = false;
         public int BackgroundDimStrength = 20;
         public bool DimAllExceptSelection = false;
+        public bool AnimateSelectionBorder = false;
         public List<ImageEditorToolbarItemOptions> ToolbarItems = new List<ImageEditorToolbarItemOptions>();
         public bool CompactToolbar = false;
         // When enabled, the region capture toolbar is scaled so its buttons are this many pixels tall.

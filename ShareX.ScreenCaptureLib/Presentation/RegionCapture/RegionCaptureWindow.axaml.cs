@@ -417,6 +417,7 @@ public partial class RegionCaptureWindow : Window
         _regionInputSurface.Height = _imageHeight;
         _regionOverlay.DimAlpha = GetDimAlpha(_request.RegionCaptureOptions);
         _regionOverlay.DimAllExceptSelection = _request.RegionCaptureOptions.DimAllExceptSelection;
+        _regionOverlay.AnimateSelectionBorder = _request.RegionCaptureOptions.AnimateSelectionBorder;
         _regionOverlay.ShowCenterCrosshair = _request.RegionCaptureOptions.ShowCenterCrosshair;
         _regionOverlay.ShowCursorCrosshair = _request.RegionCaptureOptions.ShowScreenCrosshair;
         _cursorScaling = GetInitialScaling();
