@@ -1766,6 +1766,9 @@ File path: {0}</value>
   <data name="PinToScreenOptionsWindow_Default_position" xml:space="preserve">
     <value>Default position</value>
   </data>
+  <data name="PinToScreenOptionsWindow_Do_nothing" xml:space="preserve">
+    <value>Do nothing</value>
+  </data>
   <data name="PinToScreenOptionsWindow_High_quality_scaling" xml:space="preserve">
     <value>High quality scaling</value>
   </data>
@@ -1796,6 +1799,9 @@ File path: {0}</value>
   <data name="PinToScreenOptionsWindow_Preview_size" xml:space="preserve">
     <value>Preview size</value>
   </data>
+  <data name="PinToScreenOptionsWindow_Right_click_action" xml:space="preserve">
+    <value>Right-click action</value>
+  </data>
   <data name="PinToScreenOptionsWindow_Save" xml:space="preserve">
     <value>Save</value>
   </data>
@@ -1808,8 +1814,14 @@ File path: {0}</value>
   <data name="PinToScreenOptionsWindow_ShareX_Pin_to_Screen_options" xml:space="preserve">
     <value>ShareX - Pin to Screen options</value>
   </data>
+  <data name="PinToScreenOptionsWindow_Show_context_menu" xml:space="preserve">
+    <value>Show context menu</value>
+  </data>
   <data name="PinToScreenOptionsWindow_Size_and_opacity" xml:space="preserve">
     <value>Size and opacity</value>
+  </data>
+  <data name="PinToScreenOptionsWindow_Toggle_thumbnail" xml:space="preserve">
+    <value>Toggle thumbnail</value>
   </data>
   <data name="PinToScreenOptionsWindow_Window_shadow" xml:space="preserve">
     <value>Window shadow</value>

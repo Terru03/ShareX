@@ -104,6 +104,13 @@
                                 </Grid>
                             </Grid>
                         </Border>
+                        <Border Classes="tool-panel">
+                            <Grid ColumnDefinitions="150,*" ColumnSpacing="10">
+                                <TextBlock Classes="row-label" Text="{x:Static localization:Strings.PinToScreenOptionsWindow_Right_click_action}"/>
+                                <ComboBox Grid.Column="1" ItemsSource="{Binding RightClickActions}"
+                                          SelectedItem="{Binding SelectedRightClickAction}"/>
+                            </Grid>
+                        </Border>
                     </StackPanel>
                 </Grid>
                 <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">

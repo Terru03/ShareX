@@ -28,6 +28,14 @@ using System.Drawing;
 
 namespace ShareX.Tools;
 
+public enum PinToScreenRightClickAction
+{
+    Close,
+    ShowMenu,
+    DoNothing,
+    ToggleThumbnail
+}
+
 public sealed class PinToScreenOptions
 {
     public int InitialScale { get; set; } = 100;
@@ -45,6 +53,7 @@ public sealed class PinToScreenOptions
     public int BorderSize { get; set; } = 2;
     public Color BorderColor { get; set; } = Color.CornflowerBlue;
     public Size MinimizeSize { get; set; } = new(100, 100);
+    public PinToScreenRightClickAction RightClickAction { get; set; } = PinToScreenRightClickAction.Close;
 }
 
 public sealed record PinToScreenSource(byte[] ImageData, Point? Location = null);

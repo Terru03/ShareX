@@ -26,6 +26,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -46,6 +47,7 @@ public partial class PinToScreenWindow : Window
     private Border _imageBorder = null!;
     private Image _pinnedImage = null!;
     private Border _toolbar = null!;
+    private ContextMenu? _rightClickMenu;
     private TextBlock _scaleText = null!;
     private int _imageScale;
     private int _imageOpacity;
@@ -294,7 +296,7 @@ public partial class PinToScreenWindow : Window
         PointerPoint point = e.GetCurrentPoint(this);
         if (point.Properties.PointerUpdateKind == PointerUpdateKind.RightButtonReleased)
         {
-            Close();
+            PerformRightClickAction();
             e.Handled = true;
         }
         else if (point.Properties.PointerUpdateKind == PointerUpdateKind.MiddleButtonReleased && !_minimized)
@@ -302,6 +304,41 @@ public partial class PinToScreenWindow : Window
             ResetImage();
             e.Handled = true;
         }
+    }
+
+    private void PerformRightClickAction()
+    {
+        switch (Options.RightClickAction)
+        {
+            case PinToScreenRightClickAction.ShowMenu:
+                _rightClickMenu ??= new ContextMenu
+                {
+                    ItemsSource = new[]
+                    {
+                        CreateMenuItem(Localization.Strings.PinToScreenWindow_Copy_image, OnCopyClick),
+                        CreateMenuItem(Localization.Strings.PinToScreenWindow_Reset_scale_and_opacity, OnResetScaleClick),
+                        CreateMenuItem(Localization.Strings.PinToScreenWindow_Options, OnOptionsClick),
+                        CreateMenuItem(Localization.Strings.PinToScreenWindow_Close, OnCloseClick)
+                    }
+                };
+                _rightClickMenu.Open(_imageBorder);
+                break;
+            case PinToScreenRightClickAction.DoNothing:
+                break;
+            case PinToScreenRightClickAction.ToggleThumbnail:
+                ToggleMinimized();
+                break;
+            default:
+                Close();
+                break;
+        }
+    }
+
+    private static MenuItem CreateMenuItem(string label, EventHandler<RoutedEventArgs> onClick)
+    {
+        MenuItem item = new() { Header = label };
+        item.Click += onClick;
+        return item;
     }
 
     private void OnPointerWheelChanged(object? sender, PointerWheelEventArgs e)

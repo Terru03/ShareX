@@ -4463,6 +4463,10 @@ namespace ShareX.Tools.Localization {
                 return ResourceManager.GetString("PinToScreenOptionsWindow_Save", resourceCulture);
             }
         }
+        public static string PinToScreenOptionsWindow_Right_click_action => ResourceManager.GetString("PinToScreenOptionsWindow_Right_click_action", resourceCulture);
+        public static string PinToScreenOptionsWindow_Show_context_menu => ResourceManager.GetString("PinToScreenOptionsWindow_Show_context_menu", resourceCulture);
+        public static string PinToScreenOptionsWindow_Do_nothing => ResourceManager.GetString("PinToScreenOptionsWindow_Do_nothing", resourceCulture);
+        public static string PinToScreenOptionsWindow_Toggle_thumbnail => ResourceManager.GetString("PinToScreenOptionsWindow_Toggle_thumbnail", resourceCulture);
         
         /// <summary>
         ///   Looks up a localized string similar to Scale step.

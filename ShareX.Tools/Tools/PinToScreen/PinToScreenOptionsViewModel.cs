@@ -37,6 +37,11 @@ public sealed record PinPlacementChoice(string Name, ImageContentAlignment Value
     public override string ToString() => Name;
 }
 
+public sealed record PinRightClickChoice(string Name, PinToScreenRightClickAction Value)
+{
+    public override string ToString() => Name;
+}
+
 public sealed partial class PinToScreenOptionsViewModel : ViewModelBase
 {
     private readonly PinToScreenOptions _options;
@@ -66,6 +71,15 @@ public sealed partial class PinToScreenOptionsViewModel : ViewModelBase
     [ObservableProperty] private Color _borderColor;
     [ObservableProperty] private decimal _minimizeWidth;
     [ObservableProperty] private decimal _minimizeHeight;
+    [ObservableProperty] private PinRightClickChoice? _selectedRightClickAction;
+
+    public IReadOnlyList<PinRightClickChoice> RightClickActions { get; } =
+    [
+        new(Localization.Strings.PinToScreenWindow_Close, PinToScreenRightClickAction.Close),
+        new(Localization.Strings.PinToScreenOptionsWindow_Show_context_menu, PinToScreenRightClickAction.ShowMenu),
+        new(Localization.Strings.PinToScreenOptionsWindow_Do_nothing, PinToScreenRightClickAction.DoNothing),
+        new(Localization.Strings.PinToScreenOptionsWindow_Toggle_thumbnail, PinToScreenRightClickAction.ToggleThumbnail)
+    ];
 
     public Action<bool>? CloseRequested { get; set; }
     public IBrush BackgroundColorBrush { get; private set; }
@@ -90,6 +104,7 @@ public sealed partial class PinToScreenOptionsViewModel : ViewModelBase
         _borderColor = ToAvalonia(options.BorderColor);
         _minimizeWidth = options.MinimizeSize.Width;
         _minimizeHeight = options.MinimizeSize.Height;
+        _selectedRightClickAction = RightClickActions.FirstOrDefault(x => x.Value == options.RightClickAction) ?? RightClickActions[0];
         BackgroundColorBrush = new ImmutableSolidColorBrush(_backgroundColor);
         BorderColorBrush = new ImmutableSolidColorBrush(_borderColor);
     }
@@ -112,6 +127,7 @@ public sealed partial class PinToScreenOptionsViewModel : ViewModelBase
         _options.BorderSize = (int)BorderSize;
         _options.BorderColor = ToDrawing(BorderColor);
         _options.MinimizeSize = new System.Drawing.Size((int)MinimizeWidth, (int)MinimizeHeight);
+        _options.RightClickAction = SelectedRightClickAction?.Value ?? PinToScreenRightClickAction.Close;
         CloseRequested?.Invoke(true);
     }
 
