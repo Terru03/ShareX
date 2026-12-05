@@ -218,7 +218,7 @@ public sealed class ScreenRecorder : IDisposable, IAsyncDisposable
             while (!stop.WaitOne(0))
             {
                 if (capture.HasEnded) break;
-                if (audio?.Failure is Exception audioFailure) throw new IOException("Windows audio capture failed (the endpoint may have changed or been disconnected).", audioFailure);
+                if (audio?.Failure is Exception audioFailure) throw new IOException("Windows audio capture failed.", audioFailure);
                 if (clock.IsPaused)
                 {
                     Rectangle? requestedRegion;

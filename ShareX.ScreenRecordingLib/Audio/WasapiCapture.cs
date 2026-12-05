@@ -32,6 +32,9 @@ namespace ShareX.ScreenRecordingLib.Audio;
 /// <summary>WASAPI shared-mode loopback and microphone capture, on a dedicated event-driven MTA thread.</summary>
 internal sealed unsafe class WasapiCapture : IDisposable
 {
+    private const int DeviceInvalidated = unchecked((int)0x88890004); // AUDCLNT_E_DEVICE_INVALIDATED
+    private const int ResourcesInvalidated = unchecked((int)0x88890026); // AUDCLNT_E_RESOURCES_INVALIDATED
+
     private sealed class Endpoint : IDisposable
     {
         public required ComPtr<IAudioClient3> Client;
@@ -167,11 +170,7 @@ internal sealed unsafe class WasapiCapture : IDisposable
             if (options.CaptureMicrophone) endpoints.Add(Open(enumerator, false, options.MicrophoneDeviceId, options.MicrophoneGain));
             prepared.TrySetResult();
             if (WaitHandle.WaitAny([stop, start]) == 0) return;
-            foreach (Endpoint endpoint in endpoints) { endpoint.Client.Pointer->Start().ThrowOnFailure(); endpoint.Started = true; }
-            WaitHandle[] events = [stop, .. endpoints.Select(x => x.Ready)];
-            while (WaitHandle.WaitAny(events, 100) != 0)
-                foreach (Endpoint endpoint in endpoints) Drain(endpoint);
-            foreach (Endpoint endpoint in endpoints) Drain(endpoint);
+            CaptureEndpoints(endpoints);
         }
         catch (Exception ex) { Volatile.Write(ref failure, ex); prepared.TrySetException(ex); }
         finally
@@ -180,6 +179,46 @@ internal sealed unsafe class WasapiCapture : IDisposable
             if (mmcss != 0) NativeMethods.AvRevertMmThreadCharacteristics(mmcss);
             if (com) NativeMethods.CoUninitialize();
         }
+    }
+
+    private void CaptureEndpoints(List<Endpoint> endpoints)
+    {
+        ProcessEndpoints(endpoints, endpoint =>
+        {
+            endpoint.Client.Pointer->Start().ThrowOnFailure();
+            endpoint.Started = true;
+        });
+
+        Action<Endpoint> drain = Drain;
+        WaitHandle[] events = [stop, .. endpoints.Select(endpoint => endpoint.Ready)];
+        while (endpoints.Count > 0 && WaitHandle.WaitAny(events, 100) != 0)
+        {
+            if (ProcessEndpoints(endpoints, drain))
+                events = [stop, .. endpoints.Select(endpoint => endpoint.Ready)];
+        }
+        ProcessEndpoints(endpoints, drain);
+    }
+
+    private static bool ProcessEndpoints(List<Endpoint> endpoints, Action<Endpoint> process)
+    {
+        int originalCount = endpoints.Count;
+        for (int i = 0; i < endpoints.Count;)
+        {
+            Endpoint endpoint = endpoints[i];
+            try
+            {
+                process(endpoint);
+                i++;
+            }
+            catch (Exception ex) when (ex.HResult is DeviceInvalidated or ResourcesInvalidated)
+            {
+                // Missing audio becomes silence in the mixer. Keep the video and other audio.
+                endpoints.RemoveAt(i);
+                endpoint.Dispose();
+                ShareX.HelpersLib.DebugHelper.WriteException(ex, "Audio device lost during screen recording.");
+            }
+        }
+        return endpoints.Count != originalCount;
     }
 
     private void Drain(Endpoint endpoint)
