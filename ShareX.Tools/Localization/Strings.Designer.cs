@@ -5976,6 +5976,24 @@ namespace ShareX.Tools.Localization {
             }
         }
 
+        public static string VideoTrimmer_CheckingLosslessStart {
+            get {
+                return ResourceManager.GetString("VideoTrimmer_CheckingLosslessStart", resourceCulture);
+            }
+        }
+
+        public static string VideoTrimmer_LosslessStartChanged {
+            get {
+                return ResourceManager.GetString("VideoTrimmer_LosslessStartChanged", resourceCulture);
+            }
+        }
+
+        public static string VideoTrimmer_LosslessStartUnknown {
+            get {
+                return ResourceManager.GetString("VideoTrimmer_LosslessStartUnknown", resourceCulture);
+            }
+        }
+
         /// <summary>
         ///   Trim mode:
         /// </summary>

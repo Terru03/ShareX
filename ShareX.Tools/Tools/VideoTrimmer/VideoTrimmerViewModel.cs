@@ -72,6 +72,7 @@ public sealed partial class VideoTrimmerViewModel : ViewModelBase, IDisposable
 
     public Func<Task<string?>>? SelectInputRequested { get; set; }
     public Func<string, Task<string?>>? SelectOutputRequested { get; set; }
+    public Func<double, double?, bool>? ConfirmLosslessStartRequested { get; set; }
     public Action<string>? ShowErrorRequested { get; set; }
     public IReadOnlyList<VideoTrimmerThumbnail> Thumbnails => _thumbnails;
     public bool HasVideo => Duration > 0;
@@ -351,6 +352,23 @@ public sealed partial class VideoTrimmerViewModel : ViewModelBase, IDisposable
                 if (string.IsNullOrEmpty(ffmpegPath)) return;
                 _service.FFmpegPath = ffmpegPath;
             }
+            if (!Precise && Start >= 0.001 && ConfirmLosslessStartRequested is { } confirm)
+            {
+                string previousStatus = StatusText;
+                StatusText = Strings.VideoTrimmer_CheckingLosslessStart;
+                double? actualStart = await _service.ProbeLosslessStartAsync(InputFilePath, Start, cancellation.Token);
+                cancellation.Token.ThrowIfCancellationRequested();
+                StatusText = previousStatus;
+                if (actualStart > Duration) actualStart = null;
+                if ((actualStart == null || Math.Abs(actualStart.Value - Start) >= 0.001) && !confirm(Start, actualStart))
+                {
+                    StatusText = Strings.VideoTrimmer_Cancelled;
+                    return;
+                }
+
+                cancellation.Token.ThrowIfCancellationRequested();
+            }
+
             string extension = Precise ? ".mp4" : Path.GetExtension(InputFilePath);
             string? output = await SelectOutputRequested(Path.GetFileNameWithoutExtension(InputFilePath) + "-trimmed" + extension);
             if (output == null) return;

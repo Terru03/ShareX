@@ -2331,6 +2331,15 @@ File path: {0}</value>
   <data name="VideoTrimmer_Lossless" xml:space="preserve">
     <value>Lossless</value>
   </data>
+  <data name="VideoTrimmer_CheckingLosslessStart" xml:space="preserve">
+    <value>Checking the lossless start…</value>
+  </data>
+  <data name="VideoTrimmer_LosslessStartChanged" xml:space="preserve">
+    <value>You selected {0}. Lossless video starts at {1}. Use Re-encode for an exact cut. Continue with the lossless export?</value>
+  </data>
+  <data name="VideoTrimmer_LosslessStartUnknown" xml:space="preserve">
+    <value>The lossless start could not be checked. The video may start at a different keyframe. Continue with the lossless export?</value>
+  </data>
   <data name="VideoTrimmer_Open" xml:space="preserve">
     <value>Open video…</value>
   </data>

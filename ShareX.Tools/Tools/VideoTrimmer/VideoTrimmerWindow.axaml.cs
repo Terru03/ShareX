@@ -48,6 +48,7 @@ public partial class VideoTrimmerWindow : Window
         RequestedThemeVariant = ThemeManager.GetCurrentTheme();
         _viewModel.SelectInputRequested = SelectInputAsync;
         _viewModel.SelectOutputRequested = SelectOutputAsync;
+        _viewModel.ConfirmLosslessStartRequested = ConfirmLosslessStart;
         _viewModel.ShowErrorRequested = message => ShareX.AvaloniaUI.MessageBox.Show(
             this, message, Strings.VideoTrimmer_Title,
             ShareX.AvaloniaUI.MessageBoxButtons.OK, ShareX.AvaloniaUI.MessageBoxIcon.Error);
@@ -77,6 +78,17 @@ public partial class VideoTrimmerWindow : Window
             ]
         });
         return files.FirstOrDefault()?.TryGetLocalPath();
+    }
+
+    private bool ConfirmLosslessStart(double requestedStart, double? actualStart)
+    {
+        string message = actualStart.HasValue
+            ? string.Format(Strings.VideoTrimmer_LosslessStartChanged,
+                VideoTrimmerViewModel.FormatTime(requestedStart), VideoTrimmerViewModel.FormatTime(actualStart.Value))
+            : Strings.VideoTrimmer_LosslessStartUnknown;
+        return ShareX.AvaloniaUI.MessageBox.Show(this, message, Strings.VideoTrimmer_Title,
+            ShareX.AvaloniaUI.MessageBoxButtons.OKCancel, ShareX.AvaloniaUI.MessageBoxIcon.Warning,
+            ShareX.AvaloniaUI.MessageBoxDefaultButton.Button2) == ShareX.AvaloniaUI.DialogResult.OK;
     }
 
     private async Task<string?> SelectOutputAsync(string suggestedName)

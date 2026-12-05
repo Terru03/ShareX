@@ -36,6 +36,48 @@ internal sealed class VideoTrimmerService(string ffmpegPath)
     public string FFmpegPath { get; set; } = ffmpegPath;
     internal static string Timestamp(double seconds) => seconds.ToString("0.######", CultureInfo.InvariantCulture);
 
+    internal async Task<double?> ProbeLosslessStartAsync(string input, double start, CancellationToken token)
+    {
+        const string timeBasePrefix = "#tb 0: ";
+        double timeBase = 0;
+        double? firstTimestamp = null;
+
+        try
+        {
+            // Read the first copied video packet in source-relative time.
+            await RunAsync(["-v", "error", "-copyts", "-start_at_zero", "-ss", Timestamp(start), "-i", input,
+                "-map", "0:V:0", "-c", "copy", "-frames:v", "1", "-avoid_negative_ts", "disabled", "-f", "framecrc", "pipe:1"],
+                token, line =>
+                {
+                    if (line.StartsWith(timeBasePrefix, StringComparison.Ordinal))
+                    {
+                        string[] parts = line[timeBasePrefix.Length..].Split('/');
+                        if (parts.Length == 2 && int.TryParse(parts[0], CultureInfo.InvariantCulture, out int numerator) &&
+                            int.TryParse(parts[1], CultureInfo.InvariantCulture, out int denominator) && numerator > 0 && denominator > 0)
+                        {
+                            timeBase = (double)numerator / denominator;
+                        }
+                    }
+                    else if (line.Length > 0 && line[0] != '#' && timeBase > 0 && firstTimestamp == null)
+                    {
+                        string[] fields = line.Split(',', 4, StringSplitOptions.TrimEntries);
+                        if (fields.Length >= 3 && fields[0] == "0" &&
+                            long.TryParse(fields[2], CultureInfo.InvariantCulture, out long pts) && pts >= 0)
+                        {
+                            firstTimestamp = pts * timeBase;
+                        }
+                    }
+                });
+        }
+        catch (InvalidOperationException ex)
+        {
+            ToolsDiagnostics.ReportWarning(nameof(VideoTrimmerService), "Failed to check the lossless video start.", ex);
+            return null;
+        }
+
+        return firstTimestamp;
+    }
+
     internal static string[] BuildTrimArguments(string input, string output, double start, double end, bool precise)
     {
         List<string> args = ["-v", "error", "-ss", Timestamp(start), "-i", input, "-t", Timestamp(end - start),
@@ -77,7 +119,14 @@ internal sealed class VideoTrimmerService(string ffmpegPath)
         string temporary = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(output))!, $".sharex-trim-{Guid.NewGuid():N}{extension}");
         try
         {
-            await RunAsync(BuildTrimArguments(input, temporary, start, end, precise), token, progress: progress, duration: end - start);
+            await RunAsync(BuildTrimArguments(input, temporary, start, end, precise), token, line =>
+            {
+                if (line.StartsWith("out_time_us=", StringComparison.Ordinal) &&
+                    long.TryParse(line.AsSpan(12), CultureInfo.InvariantCulture, out long microseconds))
+                {
+                    progress.Report(Math.Clamp(microseconds / 1000000d / (end - start) * 100, 0, 100));
+                }
+            });
             token.ThrowIfCancellationRequested();
             if (!File.Exists(temporary) || new FileInfo(temporary).Length == 0)
             {
@@ -92,8 +141,7 @@ internal sealed class VideoTrimmerService(string ffmpegPath)
         }
     }
 
-    private async Task RunAsync(IEnumerable<string> arguments, CancellationToken token,
-        IProgress<double> progress, double duration)
+    private async Task RunAsync(IEnumerable<string> arguments, CancellationToken token, Action<string> onOutput)
     {
         token.ThrowIfCancellationRequested();
         using Process process = new();
@@ -130,11 +178,7 @@ internal sealed class VideoTrimmerService(string ffmpegPath)
         {
             while (await process.StandardOutput.ReadLineAsync() is { } line)
             {
-                if (line.StartsWith("out_time_us=", StringComparison.Ordinal) &&
-                    long.TryParse(line.AsSpan(12), CultureInfo.InvariantCulture, out long microseconds))
-                {
-                    progress.Report(Math.Clamp(microseconds / 1000000d / duration * 100, 0, 100));
-                }
+                onOutput(line);
             }
         }
 
