@@ -1212,7 +1212,8 @@ namespace ShareX.ImageEditor.Presentation.ViewModels
             EditorTool.Blur or
             EditorTool.Pixelate or
             EditorTool.Magnify or
-            EditorTool.Spotlight;
+            EditorTool.Spotlight or
+            EditorTool.Crop;
 
         private static EditorTool SanitizeRememberedAnnotationTool(EditorTool tool)
         {
