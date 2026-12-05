@@ -113,11 +113,12 @@
                     </Grid>
                 </Border>
 
-                <Grid Grid.Row="1" Margin="6" ClipToBounds="True">
+                <Grid Grid.Row="1" Margin="6,6,0,6" ClipToBounds="True">
                         <ListBox x:Name="ThumbnailRows"
                                  Classes="thumbnail-rows neutral-selection"
                                  SelectionMode="Single"
                                  SizeChanged="OnThumbnailRowsSizeChanged"
+                                 ScrollViewer.AllowAutoHide="False"
                                  ScrollViewer.BringIntoViewOnFocusChange="False"
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                             <ListBox.ItemsPanel>

@@ -94,6 +94,7 @@ public partial class ImageHistoryWindow : Window
         ThumbnailRows.AddHandler(PointerPressedEvent, OnMarqueePointerPressed, RoutingStrategies.Tunnel);
         ThumbnailRows.AddHandler(PointerMovedEvent, OnMarqueePointerMoved, RoutingStrategies.Tunnel);
         ThumbnailRows.AddHandler(PointerReleasedEvent, OnMarqueePointerReleased, RoutingStrategies.Tunnel);
+        ThumbnailRows.AddHandler(PointerWheelChangedEvent, OnThumbnailPointerWheelChanged, RoutingStrategies.Tunnel);
         ThumbnailRows.PointerCaptureLost += OnMarqueePointerCaptureLost;
         _filterTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(220) };
         _filterTimer.Tick += OnFilterTimerTick;
@@ -377,8 +378,26 @@ public partial class ImageHistoryWindow : Window
             : Strings.ImageHistoryWindow_NoItemsMatchCurrentFilter;
     }
 
+    private void OnThumbnailPointerWheelChanged(object? sender, PointerWheelEventArgs e)
+    {
+        if (_scrollViewer == null || e.Delta.Y == 0 ||
+            ThumbnailRows.GetRealizedContainers().FirstOrDefault(row => row.Bounds.Height > 0) is not { } row)
+        {
+            return;
+        }
+
+        Vector offset = _scrollViewer.Offset;
+        _scrollViewer.Offset = new Vector(offset.X, offset.Y - e.Delta.Y * row.Bounds.Height);
+        e.Handled = true;
+    }
+
     private void OnScrollChanged(object? sender, ScrollChangedEventArgs e)
     {
+        if (e.ViewportDelta.X != 0)
+        {
+            UpdateColumnCount();
+        }
+
         if (!_settings.AutoLoadMoreItems || _scrollViewer == null) return;
         double remaining = _scrollViewer.Extent.Height - _scrollViewer.Viewport.Height - _scrollViewer.Offset.Y;
         if (remaining <= Math.Max(120, _settings.ThumbnailSize.Height)) LoadNextBatch();
@@ -401,8 +420,9 @@ public partial class ImageHistoryWindow : Window
     {
         const double cardChrome = 18; // 4px margins, 1px borders and 4px padding on both sides.
         double cardWidth = Math.Max(50, _settings.ThumbnailSize.Width + cardChrome);
-        int columns = Math.Max(1, (int)Math.Floor(
-            Math.Max(1, ThumbnailRows.Bounds.Width) / cardWidth));
+        double width = _scrollViewer is { Viewport.Width: > 0 } scrollViewer
+            ? scrollViewer.Viewport.Width : ThumbnailRows.Bounds.Width;
+        int columns = Math.Max(1, (int)Math.Floor(Math.Max(1, width) / cardWidth));
         if (columns == _columns) return;
         _columns = columns;
         RebuildRows();
