@@ -340,6 +340,11 @@ namespace ShareX.HistoryLib.Localization {
                 return ResourceManager.GetString("HistoryWindows_Remember_window_size_and_position", resourceCulture);
             }
         }
+        public static string HistoryWindows_Show_preview_below_list {
+            get {
+                return ResourceManager.GetString("HistoryWindows_Show_preview_below_list", resourceCulture);
+            }
+        }
         public static string HistoryWindows_Done {
             get {
                 return ResourceManager.GetString("HistoryWindows_Done", resourceCulture);

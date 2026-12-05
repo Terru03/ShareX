@@ -112,6 +112,7 @@ public partial class HistoryWindow : Window
         FavoritesButton.Classes.Set("active", _settings.Favorites);
         ColumnLayout.Load(_settings.Columns);
 
+        ApplyPreviewLayout();
         ApplySavedWindowState();
         Opened += OnOpened;
         Closing += OnClosing;
@@ -200,7 +201,6 @@ public partial class HistoryWindow : Window
             }
         }
 
-        MainGrid.ColumnDefinitions[0].Width = new GridLength(Math.Max(500, _settings.HistoryListWidth));
         WindowState = savedState.IsMaximized
             ? Avalonia.Controls.WindowState.Maximized
             : Avalonia.Controls.WindowState.Normal;
@@ -215,6 +215,16 @@ public partial class HistoryWindow : Window
 
         SaveNormalWindowSize();
         SavedWindowState.IsMaximized = WindowState == Avalonia.Controls.WindowState.Maximized;
+        SaveHistoryListWidth();
+    }
+
+    private void SaveHistoryListWidth()
+    {
+        if (_settings.PreviewBelowList || !_settings.RememberWindowState)
+        {
+            return;
+        }
+
         double historyListWidth = MainGrid.ColumnDefinitions[0].ActualWidth;
         if (historyListWidth > 0)
         {
@@ -803,6 +813,7 @@ public partial class HistoryWindow : Window
     {
         RememberSearchToggle.IsChecked = _settings.RememberSearchText;
         RememberWindowToggle.IsChecked = _settings.RememberWindowState;
+        PreviewBelowListToggle.IsChecked = _settings.PreviewBelowList;
         ShowModal(SettingsDialog);
     }
 
@@ -811,7 +822,32 @@ public partial class HistoryWindow : Window
         _settings.RememberSearchText = RememberSearchToggle.IsChecked == true;
         _settings.RememberWindowState = RememberWindowToggle.IsChecked == true;
         _settings.SearchText = _settings.RememberSearchText ? SearchTextBox.Text ?? string.Empty : string.Empty;
+        bool previewBelowList = PreviewBelowListToggle.IsChecked == true;
+        if (_settings.PreviewBelowList != previewBelowList)
+        {
+            SaveHistoryListWidth();
+            _settings.PreviewBelowList = previewBelowList;
+            ApplyPreviewLayout();
+        }
+
         CloseModal();
+    }
+
+    private void ApplyPreviewLayout()
+    {
+        bool below = _settings.PreviewBelowList;
+        MainGrid.RowDefinitions = new RowDefinitions(below ? "*,10,2*" : "*");
+        MainGrid.ColumnDefinitions = new ColumnDefinitions(below ? "*" : "650,10,*");
+        if (!below && _settings.RememberWindowState)
+        {
+            MainGrid.ColumnDefinitions[0].Width = new GridLength(Math.Max(500, _settings.HistoryListWidth));
+        }
+
+        Grid.SetRow(HistorySplitter, below ? 1 : 0);
+        Grid.SetColumn(HistorySplitter, below ? 0 : 1);
+        Grid.SetRow(HistoryPreviewPane, below ? 2 : 0);
+        Grid.SetColumn(HistoryPreviewPane, below ? 0 : 2);
+        HistorySplitter.ResizeDirection = below ? GridResizeDirection.Rows : GridResizeDirection.Columns;
     }
 
     private void ShowModal(Control dialog)

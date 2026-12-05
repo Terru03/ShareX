@@ -413,11 +413,11 @@
                         </Grid>
                     </Border>
 
-                    <GridSplitter Grid.Column="1"
+                    <GridSplitter x:Name="HistorySplitter" Grid.Column="1"
                                   ResizeDirection="Columns"
                                   Background="Transparent"/>
 
-                    <Grid Grid.Column="2" ClipToBounds="True">
+                    <Grid x:Name="HistoryPreviewPane" Grid.Column="2" ClipToBounds="True">
                         <Grid RowDefinitions="Auto,*">
                             <Border x:Name="AdvancedPanel"
                                     Grid.Row="0"
@@ -542,11 +542,12 @@
 
                 <Border x:Name="SettingsDialog" Classes="tool-panel" Width="440" Padding="18"
                         IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center">
-                    <Grid RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="14">
+                    <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="14">
                         <TextBlock Classes="section-heading" Text="{x:Static localization:Strings.HistoryWindows_History_settings}"/>
                         <ToggleSwitch x:Name="RememberSearchToggle" Grid.Row="1" Content="{x:Static localization:Strings.HistoryWindows_Remember_search_text}"/>
                         <ToggleSwitch x:Name="RememberWindowToggle" Grid.Row="2" Content="{x:Static localization:Strings.HistoryWindows_Remember_window_size_and_position}"/>
-                        <Button Grid.Row="3" Content="{x:Static localization:Strings.HistoryWindows_Done}" HorizontalAlignment="Right" Click="OnSaveSettingsClick"/>
+                        <ToggleSwitch x:Name="PreviewBelowListToggle" Grid.Row="3" Content="{x:Static localization:Strings.HistoryWindows_Show_preview_below_list}"/>
+                        <Button Grid.Row="4" Content="{x:Static localization:Strings.HistoryWindows_Done}" HorizontalAlignment="Right" Click="OnSaveSettingsClick"/>
                     </Grid>
                 </Border>
 

@@ -34,6 +34,7 @@ namespace ShareX.HistoryLib
         public WindowState WindowState { get; set; } = new WindowState();
         public int SplitterDistance { get; set; } = 550;
         public bool RememberSearchText { get; set; } = false;
+        public bool PreviewBelowList { get; set; }
         public string SearchText { get; set; } = "";
         public bool Favorites { get; set; } = false;
         public double HistoryListWidth { get; set; } = 720;
