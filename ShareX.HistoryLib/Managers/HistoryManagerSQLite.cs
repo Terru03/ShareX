@@ -28,6 +28,7 @@ using Newtonsoft.Json;
 using ShareX.HelpersLib;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 
 namespace ShareX.HistoryLib
 {
@@ -93,12 +94,17 @@ CREATE TABLE IF NOT EXISTS History (
             {
                 while (reader.Read())
                 {
+                    string storedDate = reader["DateTime"].ToString();
+                    DateTime dateTime = DateTime.TryParseExact(storedDate, "o", CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTime roundtripDate)
+                        ? roundtripDate
+                        : DateTime.Parse(storedDate);
+
                     HistoryItem item = new HistoryItem()
                     {
                         Id = (long)reader["Id"],
                         FileName = reader["FileName"].ToString(),
                         FilePath = reader["FilePath"].ToString(),
-                        DateTime = DateTime.Parse(reader["DateTime"].ToString()),
+                        DateTime = dateTime,
                         Type = reader["Type"].ToString(),
                         Host = reader["Host"].ToString(),
                         URL = reader["URL"].ToString(),
