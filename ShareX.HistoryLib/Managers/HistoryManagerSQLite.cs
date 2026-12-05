@@ -45,7 +45,7 @@ namespace ShareX.HistoryLib
         {
             FileHelpers.CreateDirectoryFromFilePath(filePath);
 
-            string connectionString = $"Data Source={filePath}";
+            string connectionString = new SqliteConnectionStringBuilder { DataSource = filePath }.ToString();
             connection = new SqliteConnection(connectionString);
             connection.Open();
 
