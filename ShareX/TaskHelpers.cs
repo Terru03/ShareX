@@ -301,7 +301,7 @@ namespace ShareX
                     OpenImageResizer();
                     break;
                 case HotkeyType.ImageConverter:
-                    OpenImageConverter();
+                    OpenImageConverter(filePath != null ? [filePath] : null);
                     break;
                 case HotkeyType.ImageWatermark:
                     OpenImageWatermark();
@@ -1192,9 +1192,9 @@ namespace ShareX
             ToolsIntegration.ShowImageResizerWindow(imageFiles);
         }
 
-        public static void OpenImageConverter()
+        public static void OpenImageConverter(IEnumerable<string> imageFiles = null)
         {
-            ToolsIntegration.ShowImageConverterWindow();
+            ToolsIntegration.ShowImageConverterWindow(imageFiles);
         }
 
         public static void OpenImageWatermark()

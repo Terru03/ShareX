@@ -49,12 +49,26 @@ namespace ShareX
             {
                 TaskSettings taskSettings = FindCLITask(commands);
 
-                foreach (CLICommand command in commands)
+                for (int i = 0; i < commands.Count; i++)
                 {
+                    CLICommand command = commands[i];
                     DebugHelper.WriteLine("CommandLine: " + command);
 
                     if (command.IsCommand)
                     {
+                        if (command.CheckCommand(nameof(HotkeyType.ImageConverter)))
+                        {
+                            List<string> imageFiles = [];
+                            AddImageConverterFile(command.Parameter, imageFiles);
+                            while (i + 1 < commands.Count && !commands[i + 1].IsCommand)
+                            {
+                                AddImageConverterFile(commands[++i].Command, imageFiles);
+                            }
+
+                            TaskHelpers.OpenImageConverter(imageFiles);
+                            continue;
+                        }
+
                         if (CheckCustomUploader(command) || CheckImageEffect(command) || await CheckCLIHotkey(command) || await CheckCLIWorkflow(command) ||
                             await CheckNativeMessagingInput(command))
                         {
@@ -72,6 +86,23 @@ namespace ShareX
                         UploadManager.UploadFile(command.Command, taskSettings);
                     }
                 }
+            }
+        }
+
+        private static void AddImageConverterFile(string path, List<string> imageFiles)
+        {
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                return;
+            }
+
+            try
+            {
+                imageFiles.Add(FileHelpers.GetAbsolutePath(path));
+            }
+            catch (Exception e) when (e is ArgumentException or NotSupportedException or PathTooLongException)
+            {
+                DebugHelper.WriteException(e);
             }
         }
 

@@ -205,9 +205,9 @@ public static class ToolsIntegration
         Show(() => new ImageResizerWindow(imageFiles));
     }
 
-    public static void ShowImageConverterWindow()
+    public static void ShowImageConverterWindow(IEnumerable<string>? imageFiles = null)
     {
-        Show(() => new ImageConverterWindow());
+        Show(() => new ImageConverterWindow(imageFiles));
     }
 
     public static void ShowImageWatermarkWindow()

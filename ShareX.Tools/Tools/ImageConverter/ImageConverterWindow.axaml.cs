@@ -37,7 +37,11 @@ public partial class ImageConverterWindow : Window
 {
     private readonly ImageConverterViewModel _viewModel;
 
-    public ImageConverterWindow()
+    public ImageConverterWindow() : this(null)
+    {
+    }
+
+    public ImageConverterWindow(IEnumerable<string>? imageFiles)
     {
         _viewModel = new ImageConverterViewModel();
         DataContext = _viewModel;
@@ -50,6 +54,7 @@ public partial class ImageConverterWindow : Window
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
         AddHandler(DragDrop.DropEvent, OnDrop);
         Closed += (_, _) => _viewModel.Dispose();
+        _viewModel.AddFiles(imageFiles);
     }
 
     private void InitializeComponent() => AvaloniaXamlLoader.Load(this);
