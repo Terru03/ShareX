@@ -609,10 +609,11 @@ namespace ShareX
                 }
             }
 
-            if (Info.TaskSettings.AfterCaptureJob.HasFlag(AfterCaptureTasks.CopyImageToClipboard))
+            bool copyImage = Info.TaskSettings.AfterCaptureJob.HasFlag(AfterCaptureTasks.CopyImageToClipboard);
+            bool copyAfterSave = copyImage && Info.TaskSettings.AfterCaptureJob.HasFlag(AfterCaptureTasks.SaveImageToFile);
+            if (copyImage && !copyAfterSave)
             {
-                ClipboardHelpers.CopyImage(Image, Info.FileName);
-                DebugHelper.WriteLine("Image copied to clipboard.");
+                CopyCaptureToClipboard();
             }
 
             if (Info.TaskSettings.AfterCaptureJob.HasFlag(AfterCaptureTasks.PinToScreen))
@@ -631,20 +632,31 @@ namespace ShareX
             if (Info.TaskSettings.AfterCaptureJob.HasFlagAny(AfterCaptureTasks.SaveImageToFile, AfterCaptureTasks.SaveImageToFileWithDialog, AfterCaptureTasks.DoOCR,
                 AfterCaptureTasks.UploadImageToHost, AfterCaptureTasks.AnalyzeImage))
             {
-                ImageData imageData = TaskHelpers.PrepareImage(Image, Info.TaskSettings);
-                Data = imageData.ImageStream;
-                Info.FileName = Path.ChangeExtension(Info.FileName, imageData.ImageFormat.GetFileExtension());
-
-                if (Info.TaskSettings.AfterCaptureJob.HasFlagAny(AfterCaptureTasks.SaveImageToFile, AfterCaptureTasks.AnalyzeImage))
+                ImageData imageData;
+                try
                 {
-                    string screenshotsFolder = TaskHelpers.GetScreenshotsFolder(Info.TaskSettings, Info.Metadata);
-                    string filePath = TaskHelpers.HandleExistsFile(screenshotsFolder, Info.FileName, Info.TaskSettings);
+                    imageData = TaskHelpers.PrepareImage(Image, Info.TaskSettings);
+                    Data = imageData.ImageStream;
+                    Info.FileName = Path.ChangeExtension(Info.FileName, imageData.ImageFormat.GetFileExtension());
 
-                    if (!string.IsNullOrEmpty(filePath))
+                    if (Info.TaskSettings.AfterCaptureJob.HasFlagAny(AfterCaptureTasks.SaveImageToFile, AfterCaptureTasks.AnalyzeImage))
                     {
-                        Info.FilePath = filePath;
-                        imageData.Write(Info.FilePath);
-                        DebugHelper.WriteLine("Image saved to file: " + Info.FilePath);
+                        string screenshotsFolder = TaskHelpers.GetScreenshotsFolder(Info.TaskSettings, Info.Metadata);
+                        string filePath = TaskHelpers.HandleExistsFile(screenshotsFolder, Info.FileName, Info.TaskSettings);
+
+                        if (!string.IsNullOrEmpty(filePath))
+                        {
+                            Info.FilePath = filePath;
+                            imageData.Write(Info.FilePath);
+                            DebugHelper.WriteLine("Image saved to file: " + Info.FilePath);
+                        }
+                    }
+                }
+                finally
+                {
+                    if (copyAfterSave)
+                    {
+                        CopyCaptureToClipboard();
                     }
                 }
 
@@ -705,6 +717,12 @@ namespace ShareX
             }
 
             return true;
+        }
+
+        private void CopyCaptureToClipboard()
+        {
+            ClipboardHelpers.CopyImage(Image, Info.FileName);
+            DebugHelper.WriteLine("Image copied to clipboard.");
         }
 
         private bool DoFileJobs()
