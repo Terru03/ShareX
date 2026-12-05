@@ -32,6 +32,7 @@ using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.Threading;
 using Avalonia.Platform;
 using Avalonia.VisualTree;
 using ShareX.AvaloniaUI.Input;
@@ -84,6 +85,7 @@ public partial class RegionCaptureWindow : Window
     private Border _selectionInfoPanel = null!;
     private TextBlock _selectionInfoText = null!;
     private WriteableBitmap? _magnifierBitmap;
+    private IDisposable? _pendingHudRefresh;
     private IReadOnlyList<SimpleWindowInfo> _windows = Array.Empty<SimpleWindowInfo>();
     private readonly Dictionary<SelectionResizeNodeKind, Border> _regionResizeNodes = [];
     // Regions already added in multi region mode. The region being drawn or edited is the overlay selection.
@@ -190,6 +192,8 @@ public partial class RegionCaptureWindow : Window
 
         try
         {
+            _pendingHudRefresh?.Dispose();
+            _pendingHudRefresh = null;
             _magnifierBitmap?.Dispose();
             _magnifierBitmap = null;
             _captureToolbar.LayoutUpdated -= OnCaptureToolbarLayoutUpdated;
@@ -870,7 +874,8 @@ public partial class RegionCaptureWindow : Window
             return;
         }
 
-        UpdateHud(point);
+        _regionOverlay.CursorPosition = point;
+        QueuePointerHudUpdate();
 
         switch (_interaction)
         {
@@ -1850,6 +1855,19 @@ public partial class RegionCaptureWindow : Window
         Vector delta = point - SelectionResizeNode.GetPosition(start, _resizeNode.Value);
         Rect resized = SelectionResizeNode.Resize(start, _resizeNode.Value, delta);
         SetSelection(resized, null);
+    }
+
+    private void QueuePointerHudUpdate()
+    {
+        // Keep the selection responsive when pointer events arrive faster than the magnifier can redraw.
+        _pendingHudRefresh ??= DispatcherTimer.RunOnce(() =>
+        {
+            _pendingHudRefresh = null;
+            if (!_closing && _regionToolActive)
+            {
+                UpdateHud(_lastPointerPoint);
+            }
+        }, TimeSpan.FromMilliseconds(16), DispatcherPriority.Render);
     }
 
     private void UpdateHud(Point imagePoint)
