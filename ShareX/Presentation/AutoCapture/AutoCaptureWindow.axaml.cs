@@ -160,24 +160,26 @@ public partial class AutoCaptureWindow : Window
 
         _stopwatch.Restart();
         _screenshotTimer.Interval = TimeSpan.FromMilliseconds(_delay);
-        _count++;
-        TakeScreenshot();
+        if (TakeScreenshot())
+        {
+            _count++;
+        }
     }
 
-    private void TakeScreenshot()
+    private bool TakeScreenshot()
     {
         Rectangle rectangle = ApplicationState.Settings.AutoCaptureRegion;
 
         if (rectangle.IsEmpty)
         {
-            return;
+            return false;
         }
 
-        Bitmap bitmap = TaskHelpers.GetScreenshot(TaskSettings).CaptureRectangle(rectangle);
+        Bitmap? bitmap = TaskHelpers.GetScreenshot(TaskSettings).CaptureRectangle(rectangle);
 
         if (bitmap == null)
         {
-            return;
+            return false;
         }
 
         TaskSettings.AfterCaptureJob = TaskSettings.AfterCaptureJob.Remove(AfterCaptureTasks.AnnotateImage, AfterCaptureTasks.OpenInPhotoEditor);
@@ -185,6 +187,7 @@ public partial class AutoCaptureWindow : Window
         TaskSettings.GeneralSettings.PlaySoundAfterAction = false;
         TaskSettings.GeneralSettings.ShowToastNotificationAfterTaskCompleted = false;
         UploadManager.RunImageTask(bitmap, TaskSettings, true, true);
+        return true;
     }
 
     private void UpdateStatus()
